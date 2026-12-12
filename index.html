@@ -16,15 +16,61 @@
 
   <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
-    <div class="max-w-3xl mx-auto px-4 py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2 sm:py-3">
+      <!-- 최상단 컴팩트 바 (항상 표시) -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight whitespace-nowrap">
             보성고 3-1 출석체크
           </h1>
-          <p class="text-xs text-slate-500 mt-0.5">총 29명 · 번호순 정렬 · 자동 저장</p>
+          <span class="hidden sm:inline text-xs text-slate-500 whitespace-nowrap">총 29명 · 자동 저장</span>
         </div>
 
+        <button
+          id="toggleControlsBtn"
+          type="button"
+          aria-expanded="false"
+          class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition shrink-0"
+        >
+          <span id="toggleControlsText">메뉴 열기</span>
+          <span id="toggleControlsIcon">▼</span>
+        </button>
+      </div>
+
+      <!-- 조회 / 종례 전환 탭 (조회+종례 모드일 때만 표시) -->
+      <div id="sessionTabs" class="hidden grid grid-cols-2 gap-1.5 mt-2">
+        <button id="tabMorning" type="button" class="py-1.5 px-2.5 rounded-lg text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>조회</span>
+          <span id="tabMorningBadge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full">0/29</span>
+        </button>
+        <button id="tabClosing" type="button" class="py-1.5 px-2.5 rounded-lg text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>종례</span>
+          <span id="tabClosingBadge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full">0/29</span>
+        </button>
+      </div>
+
+      <!-- 현황 요약 바 (컴팩트 1줄, 클릭 시 필터링) -->
+      <div class="grid grid-cols-4 gap-1.5 mt-2">
+        <button type="button" data-filter="none" class="filter-summary-btn bg-slate-100 rounded-lg py-1 px-1.5 sm:p-2 text-center transition">
+          <div class="text-[11px] sm:text-xs text-slate-500 font-medium leading-tight">미체크</div>
+          <div id="count-none" class="text-sm sm:text-base font-bold text-slate-700 leading-tight mt-0.5">29</div>
+        </button>
+        <button type="button" data-filter="present" class="filter-summary-btn bg-emerald-50 border border-emerald-200 rounded-lg py-1 px-1.5 sm:p-2 text-center transition">
+          <div class="text-[11px] sm:text-xs text-emerald-700 font-medium leading-tight">출석</div>
+          <div id="count-present" class="text-sm sm:text-base font-bold text-emerald-700 leading-tight mt-0.5">0</div>
+        </button>
+        <button type="button" data-filter="late" class="filter-summary-btn bg-amber-50 border border-amber-200 rounded-lg py-1 px-1.5 sm:p-2 text-center transition">
+          <div class="text-[11px] sm:text-xs text-amber-700 font-medium leading-tight">지각/기타</div>
+          <div id="count-late" class="text-sm sm:text-base font-bold text-amber-700 leading-tight mt-0.5">0</div>
+        </button>
+        <button type="button" data-filter="absent" class="filter-summary-btn bg-rose-50 border border-rose-200 rounded-lg py-1 px-1.5 sm:p-2 text-center transition">
+          <div class="text-[11px] sm:text-xs text-rose-700 font-medium leading-tight">결석</div>
+          <div id="count-absent" class="text-sm sm:text-base font-bold text-rose-700 leading-tight mt-0.5">0</div>
+        </button>
+      </div>
+
+      <!-- 접히는 메뉴 영역 (모바일 기본 접힘 / PC 기본 펼침) -->
+      <div id="collapsibleControls" class="hidden sm:block mt-2.5 pt-2.5 border-t border-slate-100 space-y-2.5">
         <!-- 행사명, 날짜 & 체크 방식 -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="출석 체크 방식">
@@ -39,7 +85,7 @@
             id="eventName"
             type="text"
             placeholder="행사명 입력 (예: 수련회, 체육대회)"
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 w-44 sm:w-48"
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 flex-1 min-w-[150px] sm:flex-none sm:w-48"
           />
           <input
             id="eventDate"
@@ -47,81 +93,49 @@
             class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50"
           />
         </div>
-      </div>
 
-      <!-- 조회 / 종례 전환 탭 (조회+종례 모드일 때만 표시) -->
-      <div id="sessionTabs" class="hidden grid grid-cols-2 gap-2 mt-3">
-        <button id="tabMorning" type="button" class="py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2">
-          <span>조회</span>
-          <span id="tabMorningBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full">0/29</span>
-        </button>
-        <button id="tabClosing" type="button" class="py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2">
-          <span>종례</span>
-          <span id="tabClosingBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full">0/29</span>
-        </button>
-      </div>
+        <!-- 필터 & 액션 버튼 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto">
+            <button data-filter="all" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shrink-0">전체 (29)</button>
+            <button data-filter="none" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">미체크</button>
+            <button data-filter="present" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">출석</button>
+            <button data-filter="late" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">지각/기타</button>
+            <button data-filter="absent" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">결석</button>
+          </div>
 
-      <!-- 현황 요약 바 -->
-      <div class="grid grid-cols-4 gap-2 mt-4">
-        <div class="bg-slate-100 rounded-xl p-2.5 text-center">
-          <div class="text-xs text-slate-500 font-medium">미체크</div>
-          <div id="count-none" class="text-lg font-bold text-slate-700 mt-0.5">29</div>
-        </div>
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
-          <div class="text-xs text-emerald-700 font-medium">출석</div>
-          <div id="count-present" class="text-lg font-bold text-emerald-700 mt-0.5">0</div>
-        </div>
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
-          <div class="text-xs text-amber-700 font-medium">지각/기타</div>
-          <div id="count-late" class="text-lg font-bold text-amber-700 mt-0.5">0</div>
-        </div>
-        <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
-          <div class="text-xs text-rose-700 font-medium">결석</div>
-          <div id="count-absent" class="text-lg font-bold text-rose-700 mt-0.5">0</div>
-        </div>
-      </div>
-
-      <!-- 필터 & 액션 버튼 -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100">
-        <div class="flex items-center gap-1.5 overflow-x-auto">
-          <button data-filter="all" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white">전체 (29)</button>
-          <button data-filter="none" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">미체크</button>
-          <button data-filter="present" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">출석</button>
-          <button data-filter="late" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">지각/기타</button>
-          <button data-filter="absent" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">결석</button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="markAllPresent" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">
-            전체 출석
-          </button>
-          <button id="copySummary" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">
-            결과 복사
-          </button>
-          <button id="saveCsv" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
-            CSV 저장
-          </button>
-          <label for="loadCsvInput" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition cursor-pointer">
-            불러오기
-          </label>
-          <input id="loadCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
-          <button id="resetAll" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
-            초기화
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="markAllPresent" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">
+              전체 출석
+            </button>
+            <button id="copySummary" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">
+              결과 복사
+            </button>
+            <button id="saveCsv" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+              CSV 저장
+            </button>
+            <label for="loadCsvInput" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition cursor-pointer">
+              불러오기
+            </label>
+            <input id="loadCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+            <button id="resetAll" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+              초기화
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
   <!-- 메인 컨텐츠 -->
-  <main class="max-w-3xl mx-auto px-4 mt-4">
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 mt-3">
     <!-- 검색 -->
-    <div class="mb-3">
+    <div class="mb-2.5">
       <input
         id="searchInput"
         type="text"
         placeholder="이름 또는 번호로 검색..."
-        class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        class="w-full px-3 py-1.5 text-sm bg-white border border-slate-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
     </div>
 
@@ -372,7 +386,7 @@
               ? 'border-rose-300 bg-rose-50/30'
               : 'border-slate-200 bg-white';
 
-          const btnBase = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition border';
+          const btnBase = 'px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition border whitespace-nowrap';
 
           const presentCls =
             st === 'present'
@@ -390,24 +404,24 @@
               : `${btnBase} bg-white text-slate-600 border-slate-200 hover:border-rose-400 hover:text-rose-700`;
 
           return `
-            <div class="border ${cardBorder} rounded-xl p-3 shadow-sm transition">
+            <div class="border ${cardBorder} rounded-xl p-2.5 sm:p-3 shadow-sm transition">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                  <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm shrink-0">
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
+                  <span class="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm shrink-0">
                     ${student.id}
                   </span>
-                  <span class="font-semibold text-slate-900 text-base truncate">${student.name}</span>
+                  <span class="font-semibold text-slate-900 text-sm sm:text-base whitespace-nowrap shrink-0">${student.name}</span>
                   ${otherSessionBadge}
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                   <button onclick="setStatus(${student.id}, 'present')" class="${presentCls}">출석</button>
                   <button onclick="setStatus(${student.id}, 'late')" class="${lateCls}">지각/기타</button>
                   <button onclick="setStatus(${student.id}, 'absent')" class="${absentCls}">결석</button>
                 </div>
               </div>
 
-              <div class="mt-2 pl-11">
+              <div class="mt-1.5 sm:mt-2 pl-9 sm:pl-11">
                 <input
                   type="text"
                   value="${note.replace(/"/g, '&quot;')}"
@@ -455,6 +469,36 @@
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
       render();
+    });
+
+    // 모바일 상단 메뉴 접기/펼치기
+    const toggleControlsBtn = document.getElementById('toggleControlsBtn');
+    const collapsibleControls = document.getElementById('collapsibleControls');
+    const toggleControlsText = document.getElementById('toggleControlsText');
+    const toggleControlsIcon = document.getElementById('toggleControlsIcon');
+
+    toggleControlsBtn.addEventListener('click', () => {
+      const isHidden = collapsibleControls.classList.contains('hidden');
+      if (isHidden) {
+        collapsibleControls.classList.remove('hidden');
+        toggleControlsBtn.setAttribute('aria-expanded', 'true');
+        toggleControlsText.textContent = '메뉴 닫기';
+        toggleControlsIcon.textContent = '▲';
+      } else {
+        collapsibleControls.classList.add('hidden');
+        toggleControlsBtn.setAttribute('aria-expanded', 'false');
+        toggleControlsText.textContent = '메뉴 열기';
+        toggleControlsIcon.textContent = '▼';
+      }
+    });
+
+    // 상단 요약 바 클릭 시 해당 상태 필터 토글
+    document.querySelectorAll('.filter-summary-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetFilter = btn.dataset.filter;
+        currentFilter = currentFilter === targetFilter ? 'all' : targetFilter;
+        render();
+      });
     });
 
     document.querySelectorAll('.filter-btn').forEach((btn) => {
