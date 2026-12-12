@@ -20,7 +20,7 @@
       <!-- 최상단 컴팩트 바 (항상 표시) -->
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight whitespace-nowrap">
+          <h1 class="text-base sm:text-xl font-bold text-indigo-950 tracking-tight whitespace-nowrap rounded-lg bg-indigo-50 px-2 py-0.5 sm:px-3 sm:py-1">
             보성고 3-1 출석체크
           </h1>
           <span class="hidden sm:inline text-xs text-slate-500 whitespace-nowrap">총 29명 · 자동 저장</span>
@@ -60,7 +60,7 @@
           <div id="count-present" class="text-sm sm:text-base font-bold text-emerald-700 leading-tight mt-0.5">0</div>
         </button>
         <button type="button" data-filter="late" class="filter-summary-btn bg-amber-50 border border-amber-200 rounded-lg py-1 px-1.5 sm:p-2 text-center transition">
-          <div class="text-[11px] sm:text-xs text-amber-700 font-medium leading-tight">지각/기타</div>
+          <div class="text-[11px] sm:text-xs text-amber-700 font-medium leading-tight">지각</div>
           <div id="count-late" class="text-sm sm:text-base font-bold text-amber-700 leading-tight mt-0.5">0</div>
         </button>
         <button type="button" data-filter="absent" class="filter-summary-btn bg-rose-50 border border-rose-200 rounded-lg py-1 px-1.5 sm:p-2 text-center transition">
@@ -100,7 +100,7 @@
             <button data-filter="all" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shrink-0">전체 (29)</button>
             <button data-filter="none" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">미체크</button>
             <button data-filter="present" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">출석</button>
-            <button data-filter="late" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">지각/기타</button>
+            <button data-filter="late" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">지각</button>
             <button data-filter="absent" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">결석</button>
           </div>
 
@@ -416,7 +416,7 @@
 
                 <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                   <button onclick="setStatus(${student.id}, 'present')" class="${presentCls}">출석</button>
-                  <button onclick="setStatus(${student.id}, 'late')" class="${lateCls}">지각/기타</button>
+                  <button onclick="setStatus(${student.id}, 'late')" class="${lateCls}">지각</button>
                   <button onclick="setStatus(${student.id}, 'absent')" class="${absentCls}">결석</button>
                 </div>
               </div>
@@ -571,8 +571,8 @@
       }
 
       return [
-        `${titleLabel}총원 ${STUDENTS.length}명 | 출석 ${presentList.length} | 지각/기타 ${lateList.length} | 결석 ${absentList.length} | 미체크 ${noneList.length}`,
-        `  - 지각/기타 (${lateList.length}명): ${lateList.length ? lateList.join(', ') : '없음'}`,
+        `${titleLabel}총원 ${STUDENTS.length}명 | 출석 ${presentList.length} | 지각 ${lateList.length} | 결석 ${absentList.length} | 미체크 ${noneList.length}`,
+        `  - 지각 (${lateList.length}명): ${lateList.length ? lateList.join(', ') : '없음'}`,
         `  - 결석 (${absentList.length}명): ${absentList.length ? absentList.join(', ') : '없음'}`,
         `  - 미체크 (${noneList.length}명): ${noneList.length ? noneList.join(', ') : '없음'}`,
       ];
@@ -602,7 +602,7 @@
     // CSV 이스케이프 및 파서
     const STATUS_TO_LABEL = {
       present: '출석',
-      late: '지각/기타',
+      late: '지각',
       absent: '결석',
     };
 
