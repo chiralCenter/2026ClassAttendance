@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>보성고 3-1 출석체크</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-16">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            보성고 3-1 출석체크
+          </h1>
+          <p class="text-xs text-slate-500 mt-0.5">총 29명 · 번호순 정렬 · 자동 저장</p>
+        </div>
+
+        <!-- 행사명, 날짜 & 체크 방식 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="출석 체크 방식">
+            <button id="modeSingle" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">
+              1회 출석
+            </button>
+            <button id="modeDual" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">
+              조회 + 종례
+            </button>
+          </div>
+          <input
+            id="eventName"
+            type="text"
+            placeholder="행사명 입력 (예: 수련회, 체육대회)"
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 w-44 sm:w-48"
+          />
+          <input
+            id="eventDate"
+            type="date"
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50"
+          />
+        </div>
+      </div>
+
+      <!-- 조회 / 종례 전환 탭 (조회+종례 모드일 때만 표시) -->
+      <div id="sessionTabs" class="hidden grid grid-cols-2 gap-2 mt-3">
+        <button id="tabMorning" type="button" class="py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2">
+          <span>조회</span>
+          <span id="tabMorningBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full">0/29</span>
+        </button>
+        <button id="tabClosing" type="button" class="py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2">
+          <span>종례</span>
+          <span id="tabClosingBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full">0/29</span>
+        </button>
+      </div>
+
+      <!-- 현황 요약 바 -->
+      <div class="grid grid-cols-4 gap-2 mt-4">
+        <div class="bg-slate-100 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-slate-500 font-medium">미체크</div>
+          <div id="count-none" class="text-lg font-bold text-slate-700 mt-0.5">29</div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-emerald-700 font-medium">출석</div>
+          <div id="count-present" class="text-lg font-bold text-emerald-700 mt-0.5">0</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-amber-700 font-medium">지각/기타</div>
+          <div id="count-late" class="text-lg font-bold text-amber-700 mt-0.5">0</div>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-rose-700 font-medium">결석</div>
+          <div id="count-absent" class="text-lg font-bold text-rose-700 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- 필터 & 액션 버튼 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100">
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+          <button data-filter="all" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white">전체 (29)</button>
+          <button data-filter="none" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">미체크</button>
+          <button data-filter="present" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">출석</button>
+          <button data-filter="late" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">지각/기타</button>
+          <button data-filter="absent" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">결석</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="markAllPresent" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">
+            전체 출석
+          </button>
+          <button id="copySummary" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">
+            결과 복사
+          </button>
+          <button id="saveCsv" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+            CSV 저장
+          </button>
+          <label for="loadCsvInput" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition cursor-pointer">
+            불러오기
+          </label>
+          <input id="loadCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+          <button id="resetAll" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+            초기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨텐츠 -->
+  <main class="max-w-3xl mx-auto px-4 mt-4">
+    <!-- 검색 -->
+    <div class="mb-3">
+      <input
+        id="searchInput"
+        type="text"
+        placeholder="이름 또는 번호로 검색..."
+        class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+    </div>
+
+    <!-- 학생 목록 -->
+    <div id="studentList" class="space-y-2"></div>
+  </main>
+
+  <!-- 복사 완료 토스트 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-30">
+    출석 결과가 클립보드에 복사되었습니다.
+  </div>
+
+  <script>
+    const STUDENTS = [
+      { id: 1, name: '강현우' },
+      { id: 2, name: '고태균' },
+      { id: 3, name: '권민재' },
+      { id: 4, name: '권오현' },
+      { id: 5, name: '김도형' },
+      { id: 6, name: '김민준' },
+      { id: 7, name: '김영재' },
+      { id: 8, name: '김재원' },
+      { id: 9, name: '김태원' },
+      { id: 10, name: '박진욱' },
+      { id: 11, name: '신예찬' },
+      { id: 12, name: '신현민' },
+      { id: 13, name: '양한서' },
+      { id: 14, name: '우지호' },
+      { id: 15, name: '유현서' },
+      { id: 16, name: '이명근' },
+      { id: 17, name: '이성채' },
+      { id: 18, name: '이승우' },
+      { id: 19, name: '이정원' },
+      { id: 20, name: '이찬주' },
+      { id: 21, name: '장승원' },
+      { id: 22, name: '전호준' },
+      { id: 23, name: '정윤원' },
+      { id: 24, name: '조민우' },
+      { id: 25, name: '최시영' },
+      { id: 26, name: '하지훈' },
+      { id: 27, name: '백승재' },
+      { id: 28, name: '이승혁' },
+      { id: 29, name: '최수현' },
+    ];
+
+    const STORAGE_KEY = 'boseong_3_1_attendance_v1';
+
+    let state = {
+      mode: 'single',       // 'single' (1회 출석) | 'dual' (조회 + 종례)
+      activeSession: 'morning', // 'morning' (조회) | 'closing' (종례)
+      eventName: '',
+      eventDate: new Date().toISOString().slice(0, 10),
+      statuses: {},         // 1회 출석 및 조회 상태 { [id]: 'present' | 'late' | 'absent' }
+      closingStatuses: {},  // 종례 상태 { [id]: 'present' | 'late' | 'absent' }
+      notes: {},            // { [id]: string }
+    };
+
+    let currentFilter = 'all';
+    let searchQuery = '';
+
+    function getActiveStatuses() {
+      if (state.mode === 'dual' && state.activeSession === 'closing') {
+        return state.closingStatuses;
+      }
+      return state.statuses;
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = {
+            mode: parsed.mode === 'dual' ? 'dual' : 'single',
+            activeSession: parsed.activeSession === 'closing' ? 'closing' : 'morning',
+            eventName: parsed.eventName || '',
+            eventDate: parsed.eventDate || new Date().toISOString().slice(0, 10),
+            statuses: parsed.statuses || {},
+            closingStatuses: parsed.closingStatuses || {},
+            notes: parsed.notes || {},
+          };
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    function setStatus(id, newStatus) {
+      const targetStatuses = getActiveStatuses();
+      if (targetStatuses[id] === newStatus) {
+        delete targetStatuses[id]; // 같은 버튼 다시 누르면 미체크로 토글
+      } else {
+        targetStatuses[id] = newStatus;
+      }
+      saveState();
+      render();
+    }
+
+    function setNote(id, noteText) {
+      const trimmed = noteText.trim();
+      if (trimmed) {
+        state.notes[id] = trimmed;
+      } else {
+        delete state.notes[id];
+      }
+      saveState();
+    }
+
+    function countStatuses(statusMap) {
+      let present = 0;
+      let late = 0;
+      let absent = 0;
+
+      for (const s of STUDENTS) {
+        const st = statusMap[s.id];
+        if (st === 'present') present++;
+        else if (st === 'late') late++;
+        else if (st === 'absent') absent++;
+      }
+
+      const none = STUDENTS.length - present - late - absent;
+      return { present, late, absent, none };
+    }
+
+    function updateCounts() {
+      const counts = countStatuses(getActiveStatuses());
+      document.getElementById('count-none').textContent = counts.none;
+      document.getElementById('count-present').textContent = counts.present;
+      document.getElementById('count-late').textContent = counts.late;
+      document.getElementById('count-absent').textContent = counts.absent;
+    }
+
+    function renderModeAndSessionUI() {
+      const modeSingleBtn = document.getElementById('modeSingle');
+      const modeDualBtn = document.getElementById('modeDual');
+      const sessionTabs = document.getElementById('sessionTabs');
+
+      if (state.mode === 'single') {
+        modeSingleBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition bg-white text-slate-900 shadow-sm';
+        modeDualBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition text-slate-500 hover:text-slate-800';
+        sessionTabs.classList.add('hidden');
+      } else {
+        modeSingleBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition text-slate-500 hover:text-slate-800';
+        modeDualBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition bg-blue-600 text-white shadow-sm';
+        sessionTabs.classList.remove('hidden');
+
+        const morningChecked = STUDENTS.length - countStatuses(state.statuses).none;
+        const closingChecked = STUDENTS.length - countStatuses(state.closingStatuses).none;
+
+        const tabMorning = document.getElementById('tabMorning');
+        const tabClosing = document.getElementById('tabClosing');
+        const tabMorningBadge = document.getElementById('tabMorningBadge');
+        const tabClosingBadge = document.getElementById('tabClosingBadge');
+
+        tabMorningBadge.textContent = `${morningChecked}/${STUDENTS.length}`;
+        tabClosingBadge.textContent = `${closingChecked}/${STUDENTS.length}`;
+
+        if (state.activeSession === 'morning') {
+          tabMorning.className = 'py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2 bg-blue-600 text-white border-blue-600 shadow-sm';
+          tabMorningBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500 text-white';
+          tabClosing.className = 'py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+          tabClosingBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+        } else {
+          tabMorning.className = 'py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+          tabMorningBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+          tabClosing.className = 'py-2 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2 bg-indigo-600 text-white border-indigo-600 shadow-sm';
+          tabClosingBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500 text-white';
+        }
+      }
+    }
+
+    function renderFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        const isActive = btn.dataset.filter === currentFilter;
+        btn.className = isActive
+          ? 'filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white'
+          : 'filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+    }
+
+    function render() {
+      renderModeAndSessionUI();
+      updateCounts();
+      renderFilterButtons();
+
+      const listEl = document.getElementById('studentList');
+      const query = searchQuery.trim().toLowerCase();
+      const activeStatuses = getActiveStatuses();
+
+      const filtered = STUDENTS.filter((student) => {
+        const st = activeStatuses[student.id] || 'none';
+        if (currentFilter !== 'all' && st !== currentFilter) return false;
+        if (query) {
+          const matchName = student.name.toLowerCase().includes(query);
+          const matchId = String(student.id).includes(query);
+          return matchName || matchId;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-400">
+            해당하는 학생이 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((student) => {
+          const st = activeStatuses[student.id] || 'none';
+          const note = state.notes[student.id] || '';
+
+          let otherSessionBadge = '';
+          if (state.mode === 'dual') {
+            const otherLabel = state.activeSession === 'morning' ? '종례' : '조회';
+            const otherStatus =
+              state.activeSession === 'morning'
+                ? state.closingStatuses[student.id]
+                : state.statuses[student.id];
+            const otherText = STATUS_TO_LABEL[otherStatus] || '미체크';
+            const badgeColor =
+              otherStatus === 'present'
+                ? 'bg-emerald-100 text-emerald-700'
+                : otherStatus === 'late'
+                ? 'bg-amber-100 text-amber-700'
+                : otherStatus === 'absent'
+                ? 'bg-rose-100 text-rose-700'
+                : 'bg-slate-100 text-slate-500';
+            otherSessionBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${badgeColor} shrink-0">${otherLabel}: ${otherText}</span>`;
+          }
+
+          const cardBorder =
+            st === 'present'
+              ? 'border-emerald-300 bg-emerald-50/30'
+              : st === 'late'
+              ? 'border-amber-300 bg-amber-50/30'
+              : st === 'absent'
+              ? 'border-rose-300 bg-rose-50/30'
+              : 'border-slate-200 bg-white';
+
+          const btnBase = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition border';
+
+          const presentCls =
+            st === 'present'
+              ? `${btnBase} bg-emerald-600 text-white border-emerald-600 shadow-sm`
+              : `${btnBase} bg-white text-slate-600 border-slate-200 hover:border-emerald-400 hover:text-emerald-700`;
+
+          const lateCls =
+            st === 'late'
+              ? `${btnBase} bg-amber-500 text-white border-amber-500 shadow-sm`
+              : `${btnBase} bg-white text-slate-600 border-slate-200 hover:border-amber-400 hover:text-amber-700`;
+
+          const absentCls =
+            st === 'absent'
+              ? `${btnBase} bg-rose-600 text-white border-rose-600 shadow-sm`
+              : `${btnBase} bg-white text-slate-600 border-slate-200 hover:border-rose-400 hover:text-rose-700`;
+
+          return `
+            <div class="border ${cardBorder} rounded-xl p-3 shadow-sm transition">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm shrink-0">
+                    ${student.id}
+                  </span>
+                  <span class="font-semibold text-slate-900 text-base truncate">${student.name}</span>
+                  ${otherSessionBadge}
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="setStatus(${student.id}, 'present')" class="${presentCls}">출석</button>
+                  <button onclick="setStatus(${student.id}, 'late')" class="${lateCls}">지각/기타</button>
+                  <button onclick="setStatus(${student.id}, 'absent')" class="${absentCls}">결석</button>
+                </div>
+              </div>
+
+              <div class="mt-2 pl-11">
+                <input
+                  type="text"
+                  value="${note.replace(/"/g, '&quot;')}"
+                  placeholder="비고/사유 입력 (선택)"
+                  onchange="setNote(${student.id}, this.value)"
+                  class="w-full text-xs px-2.5 py-1 bg-white/80 border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                />
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // 초기화 및 이벤트 바인딩
+    loadState();
+
+    const eventNameInput = document.getElementById('eventName');
+    const eventDateInput = document.getElementById('eventDate');
+
+    eventNameInput.value = state.eventName;
+    eventDateInput.value = state.eventDate;
+
+    eventNameInput.addEventListener('input', (e) => {
+      state.eventName = e.target.value;
+      saveState();
+    });
+
+    eventDateInput.addEventListener('change', (e) => {
+      state.eventDate = e.target.value;
+      saveState();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    document.getElementById('modeSingle').addEventListener('click', () => {
+      state.mode = 'single';
+      state.activeSession = 'morning';
+      saveState();
+      render();
+    });
+
+    document.getElementById('modeDual').addEventListener('click', () => {
+      state.mode = 'dual';
+      saveState();
+      render();
+    });
+
+    document.getElementById('tabMorning').addEventListener('click', () => {
+      state.activeSession = 'morning';
+      saveState();
+      render();
+    });
+
+    document.getElementById('tabClosing').addEventListener('click', () => {
+      state.activeSession = 'closing';
+      saveState();
+      render();
+    });
+
+    document.getElementById('markAllPresent').addEventListener('click', () => {
+      const targetStatuses = getActiveStatuses();
+      for (const s of STUDENTS) {
+        targetStatuses[s.id] = 'present';
+      }
+      saveState();
+      render();
+      const label = state.mode === 'dual' ? (state.activeSession === 'morning' ? '조회 ' : '종례 ') : '';
+      showToast(`${label}전체 학생을 출석 처리했습니다.`);
+    });
+
+    document.getElementById('resetAll').addEventListener('click', () => {
+      if (!confirm('모든 출석 체크 및 비고 내용을 초기화할까요?')) return;
+      state.statuses = {};
+      state.closingStatuses = {};
+      state.notes = {};
+      saveState();
+      render();
+      showToast('출석 체크를 초기화했습니다.');
+    });
+
+    function buildSessionSummaryLines(titleLabel, statusMap) {
+      const presentList = [];
+      const lateList = [];
+      const absentList = [];
+      const noneList = [];
+
+      for (const s of STUDENTS) {
+        const st = statusMap[s.id];
+        const note = state.notes[s.id] ? ` (${state.notes[s.id]})` : '';
+        const label = `${s.id}번 ${s.name}${note}`;
+        if (st === 'present') presentList.push(label);
+        else if (st === 'late') lateList.push(label);
+        else if (st === 'absent') absentList.push(label);
+        else noneList.push(label);
+      }
+
+      return [
+        `${titleLabel}총원 ${STUDENTS.length}명 | 출석 ${presentList.length} | 지각/기타 ${lateList.length} | 결석 ${absentList.length} | 미체크 ${noneList.length}`,
+        `  - 지각/기타 (${lateList.length}명): ${lateList.length ? lateList.join(', ') : '없음'}`,
+        `  - 결석 (${absentList.length}명): ${absentList.length ? absentList.join(', ') : '없음'}`,
+        `  - 미체크 (${noneList.length}명): ${noneList.length ? noneList.join(', ') : '없음'}`,
+      ];
+    }
+
+    document.getElementById('copySummary').addEventListener('click', async () => {
+      const title = state.eventName.trim() || '행사 출석체크';
+      const date = state.eventDate || '';
+
+      let lines = [`[보성고 3-1 출석체크] ${title}${date ? ` (${date})` : ''}`];
+
+      if (state.mode === 'dual') {
+        lines.push('', ...buildSessionSummaryLines('[조회] ', state.statuses));
+        lines.push('', ...buildSessionSummaryLines('[종례] ', state.closingStatuses));
+      } else {
+        lines.push(...buildSessionSummaryLines('', state.statuses));
+      }
+
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        showToast('출석 결과가 클립보드에 복사되었습니다.');
+      } catch (e) {
+        alert(lines.join('\n'));
+      }
+    });
+
+    // CSV 이스케이프 및 파서
+    const STATUS_TO_LABEL = {
+      present: '출석',
+      late: '지각/기타',
+      absent: '결석',
+    };
+
+    const LABEL_TO_STATUS = {
+      '출석': 'present',
+      '지각/기타': 'late',
+      '지각': 'late',
+      '결석': 'absent',
+    };
+
+    function escapeCsvCell(value) {
+      const str = String(value ?? '');
+      if (/[",\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      const cleanText = text.replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cell);
+            cell = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    function buildCsvContent() {
+      const title = state.eventName.trim() || '행사출석';
+      const date = state.eventDate || new Date().toISOString().slice(0, 10);
+
+      if (state.mode === 'dual') {
+        const rows = [
+          ['행사명', title, '날짜', date, '체크방식', '조회+종례'],
+          ['번호', '이름', '조회상태', '종례상태', '비고'],
+        ];
+
+        for (const s of STUDENTS) {
+          const morningLabel = STATUS_TO_LABEL[state.statuses[s.id]] || '미체크';
+          const closingLabel = STATUS_TO_LABEL[state.closingStatuses[s.id]] || '미체크';
+          const note = state.notes[s.id] || '';
+          rows.push([s.id, s.name, morningLabel, closingLabel, note]);
+        }
+
+        return '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
+      }
+
+      const rows = [
+        ['행사명', title, '날짜', date],
+        ['번호', '이름', '출석상태', '비고'],
+      ];
+
+      for (const s of STUDENTS) {
+        const st = state.statuses[s.id];
+        const label = STATUS_TO_LABEL[st] || '미체크';
+        const note = state.notes[s.id] || '';
+        rows.push([s.id, s.name, label, note]);
+      }
+
+      return '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
+    }
+
+    function getCsvFileName() {
+      const rawTitle = (state.eventName.trim() || '행사').replace(/[\\/:*?"<>|]/g, '_');
+      const date = state.eventDate || new Date().toISOString().slice(0, 10);
+      return `보성고_3-1_${rawTitle}_${date}.csv`;
+    }
+
+    document.getElementById('saveCsv').addEventListener('click', async () => {
+      const csvContent = buildCsvContent();
+      const fileName = getCsvFileName();
+
+      // PC Chrome/Edge 등 경로 선택(File System Access API) 지원 시
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [
+              {
+                description: 'CSV 파일 (엑셀 호환)',
+                accept: { 'text/csv': ['.csv'] },
+              },
+            ],
+          });
+          const writable = await handle.createWritable();
+          await writable.write(csvContent);
+          await writable.close();
+          showToast('선택한 경로에 CSV 파일을 저장했습니다.');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return; // 사용자가 취소한 경우
+        }
+      }
+
+      // iPhone Safari 등 일반 다운로드 폴백
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일 다운로드를 시작했습니다.');
+    });
+
+    document.getElementById('loadCsvInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const rows = parseCsvRows(String(event.target.result || ''));
+          if (rows.length < 2) {
+            alert('올바른 출석체크 CSV 파일이 아닙니다.');
+            return;
+          }
+
+          const newStatuses = {};
+          const newClosingStatuses = {};
+          const newNotes = {};
+          let loadedEventName = state.eventName;
+          let loadedEventDate = state.eventDate;
+          let isDualCsv = false;
+
+          for (const cols of rows) {
+            if (cols[0] === '행사명') {
+              loadedEventName = cols[1] || '';
+              if (cols[2] === '날짜' && cols[3]) {
+                loadedEventDate = cols[3].trim();
+              }
+              if (cols[4] === '체크방식' && (cols[5] || '').includes('조회+종례')) {
+                isDualCsv = true;
+              }
+              continue;
+            }
+            if (cols[0] === '번호') {
+              if ((cols[2] || '').trim() === '조회상태') {
+                isDualCsv = true;
+              }
+              continue;
+            }
+
+            const id = Number(cols[0]);
+            if (!Number.isInteger(id) || id < 1 || id > STUDENTS.length) continue;
+
+            const morningLabel = (cols[2] || '').trim();
+            const mappedMorning = LABEL_TO_STATUS[morningLabel];
+            if (mappedMorning) {
+              newStatuses[id] = mappedMorning;
+            }
+
+            if (isDualCsv) {
+              const closingLabel = (cols[3] || '').trim();
+              const mappedClosing = LABEL_TO_STATUS[closingLabel];
+              if (mappedClosing) {
+                newClosingStatuses[id] = mappedClosing;
+              }
+              const note = (cols[4] || '').trim();
+              if (note) {
+                newNotes[id] = note;
+              }
+            } else {
+              const note = (cols[3] || '').trim();
+              if (note) {
+                newNotes[id] = note;
+              }
+            }
+          }
+
+          state.mode = isDualCsv ? 'dual' : 'single';
+          state.activeSession = 'morning';
+          state.eventName = loadedEventName;
+          state.eventDate = loadedEventDate;
+          state.statuses = newStatuses;
+          state.closingStatuses = newClosingStatuses;
+          state.notes = newNotes;
+
+          eventNameInput.value = state.eventName;
+          eventDateInput.value = state.eventDate;
+
+          saveState();
+          render();
+          showToast('저장된 CSV 파일을 불러왔습니다.');
+        } catch (err) {
+          console.error(err);
+          alert('CSV 파일을 읽는 중 오류가 발생했습니다.');
+        } finally {
+          e.target.value = ''; // 같은 파일 다시 선택 가능하도록 초기화
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    render();
+  </script>
+</body>
+</html>
